@@ -57,6 +57,6 @@
   },
   "dependencies": {
     "date-fns": "^3.6.0",
-    "expo-notifications": "^56.0.14"
+    "expo-notifications": "~0.32.17"
   }
 }
