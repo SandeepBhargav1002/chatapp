@@ -5,6 +5,7 @@ import { requireAuth } from "../middlewares/authMiddleware";
 import { InitiateCallBody, UpdateCallParams, UpdateCallBody } from "@workspace/api-zod";
 import { Request } from "express";
 import { activityTable } from "@workspace/db";
+import { sendPushNotifications } from "../lib/pushNotifications";
 
 const router: IRouter = Router();
 
@@ -36,6 +37,18 @@ router.post("/calls", requireAuth, async (req: Request & { userId?: number }, re
 
   const full = await callWithUsers(call);
   res.status(201).json(full);
+
+  const [caller] = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  const [receiver] = await db.select({ pushToken: usersTable.pushToken }).from(usersTable).where(eq(usersTable.id, body.data.receiverId)).limit(1);
+  if (receiver?.pushToken) {
+    sendPushNotifications([{
+      to: receiver.pushToken,
+      title: `Incoming ${body.data.type} call`,
+      body: `${caller?.name ?? "Someone"} is calling you`,
+      sound: "default",
+      data: { type: "incoming_call", callId: call.id, callerName: caller?.name ?? "", callType: body.data.type },
+    }]).catch(() => {});
+  }
 });
 
 router.get("/calls", requireAuth, async (req: Request & { userId?: number }, res): Promise<void> => {
