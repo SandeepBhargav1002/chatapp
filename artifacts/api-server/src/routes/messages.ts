@@ -1,10 +1,11 @@
 import { Router, type IRouter } from "express";
 import { db, messagesTable, usersTable, conversationMembersTable } from "@workspace/db";
-import { eq, and, desc, lt } from "drizzle-orm";
+import { eq, and, desc, lt, ne } from "drizzle-orm";
 import { requireAuth } from "../middlewares/authMiddleware";
 import { ListMessagesParams, ListMessagesQueryParams, SendMessageParams, SendMessageBody, DeleteMessageParams, MarkMessageReadParams } from "@workspace/api-zod";
 import { Request } from "express";
 import { activityTable } from "@workspace/db";
+import { sendPushNotifications } from "../lib/pushNotifications";
 
 const router: IRouter = Router();
 
@@ -58,6 +59,29 @@ router.post("/conversations/:conversationId/messages", requireAuth, async (req: 
 
   const full = await messageWithSender(msg);
   res.status(201).json(full);
+
+  const sender = await db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  const senderName = sender[0]?.name ?? "Someone";
+
+  const recipients = await db
+    .select({ pushToken: usersTable.pushToken })
+    .from(conversationMembersTable)
+    .innerJoin(usersTable, eq(usersTable.id, conversationMembersTable.userId))
+    .where(and(
+      eq(conversationMembersTable.conversationId, pathParams.data.conversationId),
+      ne(conversationMembersTable.userId, userId)
+    ));
+
+  const tokens = recipients.map(r => r.pushToken).filter(Boolean) as string[];
+  if (tokens.length > 0) {
+    sendPushNotifications(tokens.map(token => ({
+      to: token,
+      title: senderName,
+      body: body.data.content,
+      sound: "default" as const,
+      data: { conversationId: pathParams.data.conversationId },
+    }))).catch(() => {});
+  }
 });
 
 router.delete("/messages/:messageId", requireAuth, async (req: Request & { userId?: number }, res): Promise<void> => {

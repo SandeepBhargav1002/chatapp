@@ -9,6 +9,14 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface SimpleMessage {
+  message: string;
+}
+
+export interface RegisterPushTokenBody {
+  token: string;
+}
+
 export interface RegisterInput {
   phone: string;
   name: string;

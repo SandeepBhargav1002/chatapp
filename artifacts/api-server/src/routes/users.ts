@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, usersTable } from "@workspace/db";
 import { eq, ilike, or } from "drizzle-orm";
 import { requireAuth } from "../middlewares/authMiddleware";
-import { UpdateUserStatusBody, GetUserParams, UpdateUserStatusParams, ListUsersQueryParams } from "@workspace/api-zod";
+import { UpdateUserStatusBody, GetUserParams, UpdateUserStatusParams, ListUsersQueryParams, RegisterPushTokenBody } from "@workspace/api-zod";
 import { Request } from "express";
 
 const router: IRouter = Router();
@@ -36,6 +36,18 @@ router.get("/users/:userId", requireAuth, async (req, res): Promise<void> => {
   }
   const { passwordHash: _, ...safeUser } = user;
   res.json(safeUser);
+});
+
+router.put("/users/push-token", requireAuth, async (req: Request & { userId?: number }, res): Promise<void> => {
+  const body = RegisterPushTokenBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  await db.update(usersTable)
+    .set({ pushToken: body.data.token })
+    .where(eq(usersTable.id, req.userId!));
+  res.json({ message: "Push token registered" });
 });
 
 router.patch("/users/:userId/status", requireAuth, async (req, res): Promise<void> => {

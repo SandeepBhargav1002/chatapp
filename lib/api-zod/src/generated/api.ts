@@ -108,6 +108,18 @@ export const GetUserResponse = zod.object({
 
 
 /**
+ * @summary Register or update Expo push token for current user
+ */
+export const RegisterPushTokenBody = zod.object({
+  "token": zod.string()
+})
+
+export const RegisterPushTokenResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary Update online status
  */
 export const UpdateUserStatusParams = zod.object({
