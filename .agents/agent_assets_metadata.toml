@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "5EsSjGULCh3Gc4jDBYAzF"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "chat-app-icon"
